@@ -248,7 +248,8 @@ export class TaiwanTerrain {
     for (const feat of this.geojson.features) {
       const g = feat.geometry;
       if (!g) continue;
-      const name = feat.properties?.COUNTYNAME || feat.properties?.name || '台灣';
+      const name = feat.properties?.COUNTYNAME || feat.properties?.name || null;
+      if (!name) continue;
       if (g.type === 'Polygon') {
         if (pointInRing(lon, lat, g.coordinates[0])) return name;
       } else if (g.type === 'MultiPolygon') {
@@ -257,6 +258,30 @@ export class TaiwanTerrain {
         }
       }
     }
-    return null;
+
+    // Coastal tolerance (~3.5 km) for simplified GeoJSON coastline edges
+    let bestName = null;
+    let bestDist2 = 0.035 * 0.035;
+    const checkRing = (ring, name) => {
+      for (const [rx, ry] of ring) {
+        const d2 = (rx - lon) * (rx - lon) + (ry - lat) * (ry - lat);
+        if (d2 < bestDist2) {
+          bestDist2 = d2;
+          bestName = name;
+        }
+      }
+    };
+    for (const feat of this.geojson.features) {
+      const g = feat.geometry;
+      if (!g) continue;
+      const name = feat.properties?.COUNTYNAME || feat.properties?.name || null;
+      if (!name) continue;
+      if (g.type === 'Polygon') {
+        checkRing(g.coordinates[0], name);
+      } else if (g.type === 'MultiPolygon') {
+        for (const poly of g.coordinates) checkRing(poly[0], name);
+      }
+    }
+    return bestName;
   }
 }

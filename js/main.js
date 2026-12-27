@@ -207,7 +207,11 @@ async function init() {
       return;
     }
 
-    const county = state.terrain.findCountyAt(lon, lat) || '台灣本島/離島';
+    const county = state.terrain.findCountyAt(lon, lat);
+    if (!county) {
+      dom.inspector.classList.add('hidden');
+      return;
+    }
     const modeData = state.weatherData.modes[state.mode];
     const frame = modeData.frames[state.frameIndex];
     const val = state.terrain.interpolateValue(lon, lat, state.weatherData.stations, frame.values);
