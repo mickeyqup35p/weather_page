@@ -264,16 +264,23 @@ def main():
             print(f"Error parsing CWA data: {e}")
 
     # Overlay live MOENV AQI & UV if key is provided
+    def extract_records(payload):
+        if isinstance(payload, list):
+            return payload
+        if isinstance(payload, dict):
+            return payload.get("records") or []
+        return []
+
     aqi_obs, aqi_fcst = try_fetch_moenv_aqi(moenv_key)
-    if aqi_obs and aqi_obs.get("records"):
+    aqi_records = extract_records(aqi_obs)
+    if aqi_records:
         sources_used.append("MOENV-AQI")
         # Update the latest observation frame (index 23) with nearest station AQI
         latest_frame = dataset["modes"]["aqi"]["frames"][23]["values"]
-        records = aqi_obs["records"]
         for s_idx, s in enumerate(STATIONS):
             best_dist = 999.0
             best_aqi = None
-            for rec in records:
+            for rec in aqi_records:
                 try:
                     rlat = float(rec.get("latitude", 0))
                     rlon = float(rec.get("longitude", 0))
@@ -290,13 +297,13 @@ def main():
                 latest_frame[s_idx] = best_aqi
 
     uv_obs = try_fetch_moenv_uv(moenv_key)
-    if uv_obs and uv_obs.get("records"):
+    uv_records = extract_records(uv_obs)
+    if uv_records:
         sources_used.append("MOENV-UV")
         latest_uv = dataset["modes"]["uv"]["frames"][23]["values"]
-        records = uv_obs["records"]
         for s_idx, s in enumerate(STATIONS):
-            for rec in records:
-                county = rec.get("county", "")[:2]
+            for rec in uv_records:
+                county = rec.get("county", "").replace("臺", "台")[:2]
                 if county and county == s["name"][:2]:
                     try:
                         uvi = float(rec.get("uvi", -1))
