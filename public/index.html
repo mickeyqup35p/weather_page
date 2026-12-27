@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>輔助記憶</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .to-learn-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .to-learn-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .to-learn-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .to-learn-front {
+      font-weight: 600;
+      font-size: 0.95rem;
+      word-break: break-word;
+    }
+
+    .to-learn-back {
+      font-size: 0.82rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .user-badge {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .prompt-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .prompt-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .prompt-text {
+      font-size: 1.75rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    .feedback.success {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .feedback.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .feedback.info {
+      display: block;
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Auth View -->
+    <div id="auth-view" class="card">
+      <h1>輔助記憶</h1>
+      <p class="subtitle">登入或註冊帳號，開始建立並複習你的記憶知識。</p>
+
+      <div class="form-group">
+        <label for="auth-username">帳號</label>
+        <input id="auth-username" type="text" placeholder="請輸入帳號" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="auth-password">密碼</label>
+        <input id="auth-password" type="password" placeholder="請輸入密碼" autocomplete="current-password" />
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-login" class="btn-primary" onclick="handleLogin()">登入</button>
+        <button id="btn-register" class="btn-secondary" onclick="handleRegister()">註冊</button>
+      </div>
+      <div id="auth-feedback" class="feedback"></div>
+    </div>
+
+    <!-- Main App View -->
+    <div id="app-view" class="hidden">
+      <div class="topbar">
+        <span class="user-badge">目前登入：<strong id="display-username"></strong></span>
+        <button id="btn-logout" class="btn-secondary" onclick="handleLogout()">登出</button>
+      </div>
+
+      <div class="main-grid">
+        <div>
+          <!-- Review Section -->
+          <div class="card">
+            <h2>開始複習</h2>
+            <div id="quiz-active">
+              <div class="prompt-box">
+                <div class="prompt-label">題目</div>
+                <div id="quiz-front" class="prompt-text"></div>
+              </div>
+
+              <div class="form-group">
+                <label for="quiz-answer">請輸入對應內容</label>
+                <input id="quiz-answer" type="text" placeholder="輸入答案後按 Enter 或點擊送出" autocomplete="off" />
+              </div>
+
+              <div class="btn-row">
+                <button id="btn-submit-answer" class="btn-primary" onclick="submitAnswer()">送出答案</button>
+                <button id="btn-next-question" class="btn-secondary hidden" onclick="loadNextQuestion()">下一題</button>
+                <button id="btn-defer-card" class="btn-secondary" onclick="deferCurrentCard()">之後再學</button>
+              </div>
+
+              <label class="checkbox-row">
+                <input id="opt-ignore-case" type="checkbox" checked />
+                忽略大小寫與前後空白
+              </label>
+
+              <div id="quiz-feedback" class="feedback"></div>
+            </div>
+
+            <div id="quiz-empty" class="hidden">
+              <div class="prompt-box">
+                <div id="empty-wait-time" class="prompt-text" style="font-size: 1.2rem; font-weight: 600; margin-bottom: 8px;"></div>
+                <div id="empty-learn-hint" style="font-size: 0.95rem; color: var(--muted); line-height: 1.5;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Knowledge Section -->
+          <div class="card">
+            <h2>新增知識</h2>
+            <div class="form-group">
+              <label for="new-front">前者（題目）</label>
+              <input id="new-front" type="text" placeholder="例如：放棄" />
+            </div>
+            <div class="form-group">
+              <label for="new-back">後者（答案）</label>
+              <input id="new-back" type="text" placeholder="例如：abandon(v)" />
+            </div>
+            <button id="btn-add-card" class="btn-primary" onclick="handleAddCard()">新增</button>
+            <div id="add-feedback" class="feedback"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: To-Learn Knowledge -->
+        <div class="card">
+          <h2>待學習知識</h2>
+          <div id="to-learn-empty" class="subtitle" style="margin-bottom: 0;">目前沒有待學習的知識，請先新增知識。</div>
+          <ul id="to-learn-list" class="to-learn-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let newQueue = [];
+    let reviewBuckets = {}; // key: d (seconds), value: { due: FastQueue, fresh: FastQueue }
+    let waitingCards = [];
+    let currentCard = null;
+    let waitingForNextClick = false;
+    let nextQuestionTimer = null;
+    let tickTimer = null;
+
+    let pendingSyncMap = {};
+    let syncInFlightPromise = null;
+
+    function createFastQueue() {
+      return { items: [], head: 0 };
+    }
+
+    function fqPush(q, item) {
+      q.items.push(item);
+    }
+
+    function fqLength(q) {
+      return q.items.length - q.head;
+    }
+
+    function fqPeek(q, offset) {
+      const idx = q.head + offset;
+      return idx < q.items.length ? q.items[idx] : null;
+    }
+
+    function fqRemoveAtOffset(q, offset) {
+      const len = q.items.length - q.head;
+      if (offset < 0 || offset >= len) return null;
+      let removed;
+      if (offset === 0) {
+        removed = q.items[q.head];
+        q.items[q.head] = undefined;
+        q.head++;
+      } else if (offset === 1) {
+        removed = q.items[q.head + 1];
+        q.items[q.head + 1] = q.items[q.head];
+        q.items[q.head] = undefined;
+        q.head++;
+      }
+      if (q.head > 64 && q.head * 2 >= q.items.length) {
+        q.items = q.items.slice(q.head);
+        q.head = 0;
+      }
+      return removed;
+    }
+
+    function setFeedback(elId, type, msg) {
+      const el = document.getElementById(elId);
+      if (!msg) {
+        el.className = 'feedback';
+        el.textContent = '';
+        return;
+      }
+      el.className = 'feedback ' + type;
+      el.textContent = msg;
+    }
+
+    function setAuthLoading(loading) {
+      document.getElementById('btn-login').disabled = loading;
+      document.getElementById('btn-register').disabled = loading;
+    }
+
+    async function apiFetch(path, options) {
+      const res = await fetch(path, Object.assign({
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }
+      }, options || {}));
+      const data = await res.json().catch(function () {
+        return { success: false, message: '伺服器回應格式錯誤' };
+      });
+      return { status: res.status, data: data };
+    }
+
+    async function checkExistingSession() {
+      setAuthLoading(true);
+      try {
+        const result = await apiFetch('/api/me', { method: 'GET' });
+        if (result.data && result.data.success && result.data.authenticated) {
+          setAuthLoading(false);
+          onAuthSuccess(result.data);
+          return;
+        }
+      } catch (_) {
+        // Ignore network errors on initial session check
+      }
+      setAuthLoading(false);
+    }
+
+    async function handleLogin() {
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!username || !password) {
+        setFeedback('auth-feedback', 'error', '請輸入帳號與密碼');
+        return;
+      }
+      setAuthLoading(true);
+      setFeedback('auth-feedback', 'info', '登入中...');
+      try {
+        const result = await apiFetch('/api/login', {
+          method: 'POST',
+          body: JSON.stringify({ username: username, password: password })
+        });
+        setAuthLoading(false);
+        if (!result.data.success) {
+          setFeedback('auth-feedback', 'error', result.data.message || '登入失敗');
+          return;
+        }
+        onAuthSuccess(result.data);
+      } catch (err) {
+        setAuthLoading(false);
+        setFeedback('auth-feedback', 'error', '連線失敗：' + (err.message || String(err)));
+      }
+    }
+
+    async function handleRegister() {
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!username || !password) {
+        setFeedback('auth-feedback', 'error', '請輸入帳號與密碼');
+        return;
+      }
+      setAuthLoading(true);
+      setFeedback('auth-feedback', 'info', '註冊中...');
+      try {
+        const result = await apiFetch('/api/register', {
+          method: 'POST',
+          body: JSON.stringify({ username: username, password: password })
+        });
+        setAuthLoading(false);
+        if (!result.data.success) {
+          setFeedback('auth-feedback', 'error', result.data.message || '註冊失敗');
+          return;
+        }
+        onAuthSuccess(result.data);
+      } catch (err) {
+        setAuthLoading(false);
+        setFeedback('auth-feedback', 'error', '連線失敗：' + (err.message || String(err)));
+      }
+    }
+
+    function onAuthSuccess(res) {
+      currentUser = { userId: res.userId, username: res.username };
+      document.getElementById('display-username').textContent = res.username;
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      setFeedback('auth-feedback', '', '');
+
+      initCardStructures(res.cards || []);
+      renderToLearnList();
+      startTicker();
+      loadNextQuestion();
+    }
+
+    function resetClientStateToAuth(message) {
+      if (tickTimer) {
+        clearInterval(tickTimer);
+        tickTimer = null;
+      }
+      if (nextQuestionTimer) {
+        clearTimeout(nextQuestionTimer);
+        nextQuestionTimer = null;
+      }
+      currentUser = null;
+      newQueue = [];
+      reviewBuckets = {};
+      waitingCards = [];
+      currentCard = null;
+      waitingForNextClick = false;
+      pendingSyncMap = {};
+      document.getElementById('auth-password').value = '';
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+      if (message) {
+        setFeedback('auth-feedback', 'info', message);
+      }
+    }
+
+    async function handleLogout() {
+      const logoutBtn = document.getElementById('btn-logout');
+      logoutBtn.disabled = true;
+      try {
+        await flushSyncQueue();
+        await apiFetch('/api/logout', { method: 'POST' });
+      } catch (_) {
+        // Proceed with local logout even if network call fails
+      } finally {
+        logoutBtn.disabled = false;
+      }
+      resetClientStateToAuth('');
+    }
+
+    function ensureBucket(d) {
+      const key = String(d);
+      if (!reviewBuckets[key]) {
+        reviewBuckets[key] = {
+          due: createFastQueue(),
+          fresh: createFastQueue()
+        };
+      }
+      return reviewBuckets[key];
+    }
+
+    function addToReviewBucket(card, isFresh) {
+      card.state = 'review';
+      const bucket = ensureBucket(card.d);
+      if (isFresh) {
+        fqPush(bucket.fresh, card);
+      } else {
+        fqPush(bucket.due, card);
+      }
+    }
+
+    function isReviewSetEmpty() {
+      const keys = Object.keys(reviewBuckets);
+      for (let i = 0; i < keys.length; i++) {
+        const b = reviewBuckets[keys[i]];
+        if (fqLength(b.due) > 0 || fqLength(b.fresh) > 0) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function initCardStructures(cards) {
+      newQueue = [];
+      reviewBuckets = {};
+      waitingCards = [];
+      currentCard = null;
+      waitingForNextClick = false;
+      if (nextQuestionTimer) {
+        clearTimeout(nextQuestionTimer);
+        nextQuestionTimer = null;
+      }
+      const now = Date.now();
+      const dueAtLogin = [];
+
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        if (c.state === 'new') {
+          newQueue.push(c);
+        } else if (c.state === 'review') {
+          dueAtLogin.push(c);
+        } else if (c.state === 'waiting') {
+          if (now >= c.nextReviewTime) {
+            dueAtLogin.push(c);
+          } else {
+            waitingCards.push(c);
+          }
+        }
+      }
+
+      // Preserve newQueue order (including cards moved to front via "之後再學") across logins
+      newQueue.sort(function (a, b) {
+        return a.createdAt - b.createdAt;
+      });
+
+      // Sort initially due cards by t ascending so each d queue's head has the smallest t (largest (now - t) / d)
+      dueAtLogin.sort(function (a, b) {
+        return a.t - b.t;
+      });
+      for (let i = 0; i < dueAtLogin.length; i++) {
+        addToReviewBucket(dueAtLogin[i], false);
+      }
+    }
+
+    function promoteDueCards() {
+      const now = Date.now();
+      const newlyDue = [];
+      const remaining = [];
+
+      for (let i = 0; i < waitingCards.length; i++) {
+        const c = waitingCards[i];
+        if (now >= c.nextReviewTime) {
+          newlyDue.push(c);
+        } else {
+          remaining.push(c);
+        }
+      }
+      waitingCards = remaining;
+
+      if (newlyDue.length > 0) {
+        newlyDue.sort(function (a, b) {
+          return a.t - b.t;
+        });
+        for (let i = 0; i < newlyDue.length; i++) {
+          addToReviewBucket(newlyDue[i], false);
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function renderToLearnList() {
+      const listEl = document.getElementById('to-learn-list');
+      const emptyEl = document.getElementById('to-learn-empty');
+      listEl.innerHTML = '';
+
+      if (newQueue.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      const limit = Math.min(5, newQueue.length);
+      for (let i = 0; i < limit; i++) {
+        const card = newQueue[i];
+        const li = document.createElement('li');
+        li.className = 'to-learn-item';
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'to-learn-text';
+
+        const frontDiv = document.createElement('div');
+        frontDiv.className = 'to-learn-front';
+        frontDiv.textContent = card.front;
+
+        const backDiv = document.createElement('div');
+        backDiv.className = 'to-learn-back';
+        backDiv.textContent = card.back;
+
+        textDiv.appendChild(frontDiv);
+        textDiv.appendChild(backDiv);
+        li.appendChild(textDiv);
+
+        if (i < 3) {
+          const btn = document.createElement('button');
+          btn.className = 'btn-primary btn-sm';
+          btn.textContent = '學習它';
+          btn.onclick = (function (cardId) {
+            return function () {
+              learnCard(cardId);
+            };
+          })(card.cardId);
+          li.appendChild(btn);
+        } else if (i === 3) {
+          li.style.opacity = '0.55';
+        } else if (i === 4) {
+          li.style.opacity = '0.28';
+        }
+
+        listEl.appendChild(li);
+      }
+    }
+
+    function learnCard(cardId) {
+      const idx = newQueue.findIndex(function (c) { return c.cardId === cardId; });
+      if (idx === -1) return;
+
+      const card = newQueue.splice(idx, 1)[0];
+      card.t = Date.now();
+      addToReviewBucket(card, true);
+      syncCardsToBackend([card]);
+      renderToLearnList();
+
+      if (!currentCard && !waitingForNextClick && nextQuestionTimer === null) {
+        loadNextQuestion();
+      }
+    }
+
+    function deferCurrentCard() {
+      if (!currentCard || waitingForNextClick || nextQuestionTimer !== null) return;
+
+      const now = Date.now();
+      const frontCreatedAt = newQueue.length > 0 ? newQueue[0].createdAt : now;
+      currentCard.t = now;
+      currentCard.d = 4;
+      currentCard.nextReviewTime = now;
+      currentCard.isFirstAnswer = true;
+      currentCard.state = 'new';
+      currentCard.createdAt = Math.min(now, frontCreatedAt) - 1;
+
+      newQueue.unshift(currentCard);
+      const deferred = currentCard;
+      currentCard = null;
+
+      syncCardsToBackend([deferred]);
+      renderToLearnList();
+      loadNextQuestion();
+    }
+
+    function formatWaitDuration(ms) {
+      const totalSec = Math.max(1, Math.ceil(ms / 1000));
+      if (totalSec < 60) {
+        return totalSec + ' 秒';
+      }
+      if (totalSec < 3600) {
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return s > 0 ? (m + ' 分 ' + s + ' 秒') : (m + ' 分鐘');
+      }
+      if (totalSec < 86400) {
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return h + ' 小時 ' + m + ' 分 ' + s + ' 秒';
+      }
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      return h > 0 ? (d + ' 天 ' + h + ' 小時') : (d + ' 天');
+    }
+
+    function updateEmptyStateMessage() {
+      const waitEl = document.getElementById('empty-wait-time');
+      const hintEl = document.getElementById('empty-learn-hint');
+      if (!waitEl || !hintEl) return;
+
+      if (waitingCards.length > 0) {
+        let minNext = waitingCards[0].nextReviewTime;
+        for (let i = 1; i < waitingCards.length; i++) {
+          if (waitingCards[i].nextReviewTime < minNext) {
+            minNext = waitingCards[i].nextReviewTime;
+          }
+        }
+        const diffMs = Math.max(0, minNext - Date.now());
+        waitEl.textContent = '再等 ' + formatWaitDuration(diffMs) + ' 可以回答下 1 個問題';
+        hintEl.textContent = newQueue.length > 0
+          ? '等待期間，你可以先從右側「待學習知識」點擊「學習它」學習新知識！'
+          : '等待期間，你可以先在下方「新增知識」並學習新知識！';
+      } else {
+        waitEl.textContent = '目前沒有等待回答的問題';
+        hintEl.textContent = newQueue.length > 0
+          ? '請從右側「待學習知識」點擊「學習它」開始學習新知識！'
+          : '請先在下方「新增知識」，再從右側點擊「學習它」開始學習新知識！';
+      }
+    }
+
+    function startTicker() {
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(function () {
+        promoteDueCards();
+        if (!currentCard && !waitingForNextClick && nextQuestionTimer === null) {
+          if (!isReviewSetEmpty()) {
+            loadNextQuestion();
+          } else {
+            updateEmptyStateMessage();
+          }
+        }
+      }, 250);
+    }
+
+    function pickNextCard() {
+      promoteDueCards();
+      const now = Date.now();
+      const candidates = [];
+
+      const keys = Object.keys(reviewBuckets);
+      for (let i = 0; i < keys.length; i++) {
+        const b = reviewBuckets[keys[i]];
+        const queues = [b.due, b.fresh];
+        for (let qIdx = 0; qIdx < queues.length; qIdx++) {
+          const q = queues[qIdx];
+          const len = fqLength(q);
+          const checkCount = Math.min(2, len);
+          for (let offset = 0; offset < checkCount; offset++) {
+            const card = fqPeek(q, offset);
+            const score = (now - card.t) / card.d;
+            candidates.push({ card: card, queue: q, offset: offset, score: score });
+          }
+        }
+      }
+
+      if (candidates.length === 0) {
+        return null;
+      }
+
+      candidates.sort(function (a, b) {
+        return b.score - a.score;
+      });
+
+      const topCount = Math.min(2, candidates.length);
+      const chosenIndex = Math.floor(Math.random() * topCount);
+      const chosen = candidates[chosenIndex];
+      fqRemoveAtOffset(chosen.queue, chosen.offset);
+      return chosen.card;
+    }
+
+    function loadNextQuestion() {
+      if (nextQuestionTimer !== null) {
+        clearTimeout(nextQuestionTimer);
+        nextQuestionTimer = null;
+      }
+      if (currentCard !== null) {
+        return;
+      }
+
+      waitingForNextClick = false;
+      setFeedback('quiz-feedback', '', '');
+      document.getElementById('btn-next-question').classList.add('hidden');
+      document.getElementById('btn-submit-answer').classList.remove('hidden');
+      document.getElementById('btn-submit-answer').disabled = false;
+      document.getElementById('btn-defer-card').classList.remove('hidden');
+      document.getElementById('btn-defer-card').disabled = false;
+      document.getElementById('quiz-answer').disabled = false;
+      document.getElementById('quiz-answer').value = '';
+
+      currentCard = pickNextCard();
+      if (!currentCard) {
+        document.getElementById('quiz-active').classList.add('hidden');
+        document.getElementById('quiz-empty').classList.remove('hidden');
+        updateEmptyStateMessage();
+        return;
+      }
+
+      document.getElementById('quiz-empty').classList.add('hidden');
+      document.getElementById('quiz-active').classList.remove('hidden');
+      document.getElementById('quiz-front').textContent = currentCard.front;
+      document.getElementById('quiz-answer').focus();
+    }
+
+    function submitAnswer() {
+      if (!currentCard || waitingForNextClick || nextQuestionTimer !== null) return;
+
+      const userAnsRaw = document.getElementById('quiz-answer').value;
+      const ignoreCase = document.getElementById('opt-ignore-case').checked;
+      const userAns = ignoreCase ? userAnsRaw.trim().toLowerCase() : userAnsRaw;
+      const expected = ignoreCase ? currentCard.back.trim().toLowerCase() : currentCard.back;
+      const isCorrect = userAns === expected;
+
+      const now = Date.now();
+      currentCard.t = now;
+
+      if (!isCorrect) {
+        currentCard.d = 4;
+        currentCard.isFirstAnswer = true;
+      } else if (currentCard.isFirstAnswer) {
+        currentCard.d = 4;
+        currentCard.isFirstAnswer = false;
+      } else {
+        currentCard.d = currentCard.d * 2;
+      }
+
+      currentCard.nextReviewTime = now + currentCard.d * 1000;
+      currentCard.state = 'waiting';
+      waitingCards.push(currentCard);
+
+      const answeredCard = currentCard;
+      currentCard = null;
+      syncCardsToBackend([answeredCard]);
+
+      document.getElementById('quiz-answer').disabled = true;
+      document.getElementById('btn-submit-answer').disabled = true;
+      document.getElementById('btn-defer-card').disabled = true;
+
+      if (isCorrect) {
+        setFeedback('quiz-feedback', 'success', '答對了！');
+        nextQuestionTimer = setTimeout(function () {
+          nextQuestionTimer = null;
+          loadNextQuestion();
+        }, 600);
+      } else {
+        waitingForNextClick = true;
+        document.getElementById('btn-submit-answer').classList.add('hidden');
+        document.getElementById('btn-defer-card').classList.add('hidden');
+        document.getElementById('btn-next-question').classList.remove('hidden');
+        setFeedback('quiz-feedback', 'error', '答錯了，正確答案是：' + answeredCard.back);
+      }
+    }
+
+    function handleAddCard() {
+      const front = document.getElementById('new-front').value.trim();
+      const back = document.getElementById('new-back').value.trim();
+      if (!front || !back) {
+        setFeedback('add-feedback', 'error', '請填寫前者與後者');
+        return;
+      }
+
+      const now = Date.now();
+      const newCard = {
+        cardId: crypto.randomUUID ? crypto.randomUUID() : String(now) + '-' + Math.random().toString(36).slice(2),
+        userId: currentUser.userId,
+        front: front,
+        back: back,
+        t: now,
+        d: 4,
+        nextReviewTime: now,
+        isFirstAnswer: true,
+        state: 'new',
+        createdAt: now
+      };
+
+      newQueue.push(newCard);
+      document.getElementById('new-front').value = '';
+      document.getElementById('new-back').value = '';
+      setFeedback('add-feedback', 'success', '已新增「' + front + '」');
+
+      syncCardsToBackend([newCard]);
+      renderToLearnList();
+      if (!currentCard && !waitingForNextClick && nextQuestionTimer === null) {
+        updateEmptyStateMessage();
+      }
+    }
+
+    function syncCardsToBackend(cards) {
+      if (!currentUser || !cards || cards.length === 0) return;
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        pendingSyncMap[c.cardId] = Object.assign({}, c);
+      }
+      flushSyncQueue();
+    }
+
+    function flushSyncQueue() {
+      if (syncInFlightPromise) {
+        return syncInFlightPromise;
+      }
+      const keys = Object.keys(pendingSyncMap);
+      if (keys.length === 0 || !currentUser) {
+        return Promise.resolve();
+      }
+
+      const batch = [];
+      for (let i = 0; i < keys.length; i++) {
+        batch.push(pendingSyncMap[keys[i]]);
+      }
+      pendingSyncMap = {};
+
+      syncInFlightPromise = apiFetch('/api/sync', {
+        method: 'POST',
+        body: JSON.stringify({ cards: batch })
+      })
+        .then(function (result) {
+          syncInFlightPromise = null;
+          if (result.status === 401) {
+            resetClientStateToAuth('登入已過期，請重新登入');
+            return;
+          }
+          if (!result.data || !result.data.success) {
+            for (let i = 0; i < batch.length; i++) {
+              const c = batch[i];
+              if (!pendingSyncMap[c.cardId]) {
+                pendingSyncMap[c.cardId] = c;
+              }
+            }
+            return;
+          }
+          if (Object.keys(pendingSyncMap).length > 0) {
+            return flushSyncQueue();
+          }
+        })
+        .catch(function () {
+          for (let i = 0; i < batch.length; i++) {
+            const c = batch[i];
+            if (!pendingSyncMap[c.cardId]) {
+              pendingSyncMap[c.cardId] = c;
+            }
+          }
+          syncInFlightPromise = null;
+        });
+
+      return syncInFlightPromise;
+    }
+
+    window.addEventListener('pagehide', function () {
+      const keys = Object.keys(pendingSyncMap);
+      if (keys.length > 0 && currentUser && navigator.sendBeacon) {
+        const batch = [];
+        for (let i = 0; i < keys.length; i++) {
+          batch.push(pendingSyncMap[keys[i]]);
+        }
+        pendingSyncMap = {};
+        const blob = new Blob([JSON.stringify({ cards: batch })], { type: 'application/json' });
+        navigator.sendBeacon('/api/sync', blob);
+      }
+    });
+
+    document.getElementById('quiz-answer').addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') {
+        if (waitingForNextClick) {
+          loadNextQuestion();
+        } else {
+          submitAnswer();
+        }
+      }
+    });
+
+    function handleNewCardKeydown(e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') {
+        const front = document.getElementById('new-front').value.trim();
+        const back = document.getElementById('new-back').value.trim();
+        if (front && back) {
+          e.preventDefault();
+          handleAddCard();
+          document.getElementById('new-front').focus();
+        }
+      }
+    }
+
+    document.getElementById('new-front').addEventListener('keydown', handleNewCardKeydown);
+    document.getElementById('new-back').addEventListener('keydown', handleNewCardKeydown);
+
+    document.getElementById('auth-password').addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') {
+        handleLogin();
+      }
+    });
+
+    checkExistingSession();
+  </script>
+</body>
+</html>

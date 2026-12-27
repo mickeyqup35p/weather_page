@@ -1,0 +1,14 @@
+{
+  "name": "memory-aid",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init:local": "wrangler d1 execute DB --local --file=./migrations/0001_init.sql",
+    "db:init:remote": "wrangler d1 execute DB --remote --file=./migrations/0001_init.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.14.0"
+  }
+}

@@ -1,0 +1,12 @@
+name = "memory-aid"
+main = "src/index.js"
+compatibility_date = "2025-03-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "memory-aid-db"
+database_id = "ace85ee7-e36b-48fa-9c2d-c60959bea1ed"
