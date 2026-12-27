@@ -120,8 +120,8 @@ export class TaiwanTerrain {
     const pos = geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const elev = elevations[i] || 0;
-      // Lift land slightly above sea level so coastline is crisp
-      const y = elev > 0.5 ? elev * ELEVATION_SCALE + 0.015 : 0;
+      // Land rises above ocean (y=0.002); ocean vertices drop below so infinite ocean shows seamlessly
+      const y = elev > 0.5 ? elev * ELEVATION_SCALE + 0.008 : -0.04;
       pos.setY(i, y);
     }
     geometry.computeVertexNormals();
@@ -129,17 +129,13 @@ export class TaiwanTerrain {
     const material = new THREE.MeshStandardMaterial({
       map: this.texture,
       roughness: 0.78,
-      metalness: 0.08,
+      metalness: 0.06,
     });
 
     this.terrainMesh = new THREE.Mesh(geometry, material);
+    this.terrainMesh.castShadow = true;
     this.terrainMesh.receiveShadow = true;
     this.group.add(this.terrainMesh);
-
-    // Subtle glowing sea base rim
-    const seaGrid = new THREE.GridHelper(18, 36, 0x1e3a5f, 0x0f2038);
-    seaGrid.position.y = -0.01;
-    this.group.add(seaGrid);
   }
 
   _buildBoundaries() {

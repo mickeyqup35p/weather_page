@@ -103,9 +103,11 @@ export class CameraController {
         const dy = e.clientY - this.lastPointer.y;
         this.lastPointer = { x: e.clientX, y: e.clientY };
 
+        // Dragging left (dx < 0) turns view right (yaw decreases);
+        // Dragging down (dy > 0) tilts view up (pitch increases).
         const sensitivity = 0.0032;
-        this.yaw -= dx * sensitivity;
-        this.pitch -= dy * sensitivity;
+        this.yaw += dx * sensitivity;
+        this.pitch += dy * sensitivity;
         this._applyRotation();
       } else if (this.activePointers.size === 2) {
         const pts = Array.from(this.activePointers.values());
@@ -117,12 +119,12 @@ export class CameraController {
 
         if (this.prevPinchDist !== null) {
           const dDist = dist - this.prevPinchDist;
-          this._moveRelative(dDist * 0.025, 0);
+          this._moveRelative(dDist * 0.075, 0);
         }
         if (this.prevPinchMid !== null) {
           const dx = mid.x - this.prevPinchMid.x;
           const dy = mid.y - this.prevPinchMid.y;
-          this._moveRelative(dy * 0.015, -dx * 0.015);
+          this._moveRelative(dy * 0.025, -dx * 0.025);
         }
 
         this.prevPinchDist = dist;

@@ -1,16 +1,19 @@
 import * as THREE from 'three';
 import { MODE_CONFIGS, getLegendGradientCSS } from './colorScales.js';
 import { CameraController } from './controls.js';
+import { SkyEnvironment } from './sky.js';
 import { TaiwanTerrain } from './terrain.js';
 
 const state = {
   mode: 'rainfall',
   frameIndex: 0,
+  frameProgress: 0,
+  lastTerrainProgress: -1,
   isPlaying: false,
   speed: 1,
-  playTimer: 0,
   weatherData: null,
   terrain: null,
+  sky: null,
   showBoundaries: true,
 };
 
@@ -27,6 +30,7 @@ const dom = {
   legendTitle: document.getElementById('legend-title'),
   legendBar: document.getElementById('legend-bar'),
   legendLabels: document.getElementById('legend-labels'),
+  timelinePanel: document.getElementById('timeline-panel'),
   timelineCurrentTime: document.getElementById('timeline-current-time'),
   timelineSlider: document.getElementById('timeline-slider'),
   timelineTicks: document.getElementById('timeline-ticks'),
@@ -76,13 +80,41 @@ function updateTimelineUI() {
     .join('');
 }
 
-function renderCurrentFrame() {
+function getInterpolatedState() {
+  const frames = state.weatherData.modes[state.mode].frames;
+  const maxIdx = Math.max(0, frames.length - 1);
+  const p = Math.max(0, Math.min(maxIdx, state.frameProgress));
+  const i0 = Math.floor(p);
+  const i1 = Math.min(maxIdx, i0 + 1);
+  const frac = p - i0;
+
+  const t0 = new Date(frames[i0].time).getTime();
+  const t1 = new Date(frames[i1].time).getTime();
+  const currentDate = new Date(t0 + frac * (t1 - t0));
+
+  const v0 = frames[i0].values;
+  const v1 = frames[i1].values;
+  const values = frac === 0 ? v0 : v0.map((val, idx) => val + frac * (v1[idx] - val));
+
+  return { currentDate, values, nearestIndex: Math.round(p) };
+}
+
+function renderCurrentFrame(forceTerrain = true) {
   if (!state.weatherData || !state.terrain) return;
-  const modeData = state.weatherData.modes[state.mode];
-  const frame = modeData.frames[state.frameIndex];
-  if (!frame) return;
-  state.terrain.updateSurfaceColor(state.mode, state.weatherData.stations, frame.values);
-  updateTimelineUI();
+  const { currentDate, values, nearestIndex } = getInterpolatedState();
+  state.frameIndex = nearestIndex;
+
+  if (state.sky) {
+    state.sky.update(currentDate);
+  }
+
+  if (forceTerrain || Math.abs(state.frameProgress - state.lastTerrainProgress) >= 0.15) {
+    state.lastTerrainProgress = state.frameProgress;
+    state.terrain.updateSurfaceColor(state.mode, state.weatherData.stations, values);
+  }
+
+  dom.timelineSlider.value = String(nearestIndex);
+  dom.timelineCurrentTime.textContent = formatTimeTW(currentDate.toISOString());
 }
 
 function setMode(mode) {
@@ -91,16 +123,22 @@ function setMode(mode) {
     btn.classList.toggle('active', btn.dataset.mode === mode);
   });
 
+  const isRealtimeOnly = mode === 'aqi' || mode === 'uv';
   const frames = state.weatherData?.modes[mode]?.frames || [];
-  if (mode === 'aqi' || mode === 'uv') {
+  if (isRealtimeOnly) {
+    state.isPlaying = false;
+    dom.playIcon.textContent = '▶';
     const obsLast = frames.findLastIndex((f) => f.type === 'observation');
     state.frameIndex = obsLast >= 0 ? obsLast : 0;
   } else {
     state.frameIndex = 0;
   }
+  state.frameProgress = state.frameIndex;
+  dom.timelinePanel.style.display = isRealtimeOnly ? 'none' : '';
 
   updateLegend(mode);
-  renderCurrentFrame();
+  updateTimelineUI();
+  renderCurrentFrame(true);
 }
 
 function togglePlay() {
@@ -110,23 +148,16 @@ function togglePlay() {
 
 async function init() {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x060d1a, 0.018);
+  scene.fog = new THREE.FogExp2(0x060d1a, 0.0045);
 
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 600);
   const renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
-  scene.add(ambientLight);
-
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
-  dirLight.position.set(-6, 10, 5);
-  scene.add(dirLight);
-
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.25);
-  rimLight.position.set(6, 4, -6);
-  scene.add(rimLight);
+  state.sky = new SkyEnvironment(scene);
 
   const controller = new CameraController(camera, dom.canvas);
 
@@ -214,7 +245,8 @@ async function init() {
 
   dom.timelineSlider.addEventListener('input', (e) => {
     state.frameIndex = Number(e.target.value);
-    renderCurrentFrame();
+    state.frameProgress = state.frameIndex;
+    renderCurrentFrame(true);
   });
 
   dom.speedButtons.forEach((btn) => {
@@ -239,12 +271,13 @@ async function init() {
     controller.update(dt);
 
     if (state.isPlaying && state.weatherData) {
-      state.playTimer += dt * state.speed;
-      if (state.playTimer >= 0.75) {
-        state.playTimer = 0;
-        const total = state.weatherData.modes[state.mode].frames.length;
-        state.frameIndex = (state.frameIndex + 1) % total;
-        renderCurrentFrame();
+      const total = state.weatherData.modes[state.mode].frames.length;
+      if (total > 1) {
+        state.frameProgress += dt * state.speed * 1.15;
+        if (state.frameProgress >= total - 1) {
+          state.frameProgress = 0;
+        }
+        renderCurrentFrame(false);
       }
     }
 
