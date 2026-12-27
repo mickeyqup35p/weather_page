@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>台灣 3D 氣象與環境即時監測模型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.min.js",
+          "three/addons/": "./vendor/three/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene-canvas"></canvas>
+
+      <!-- Top Header & Mode Switcher -->
+      <header class="hud-top">
+        <div class="brand-panel glass">
+          <div class="brand-title">
+            <span class="pulse-dot"></span>
+            <div class="data-meta" id="data-updated-at">資料載入中...</div>
+          </div>
+        </div>
+
+        <nav class="mode-switcher glass" aria-label="資料模式切換">
+          <button class="mode-btn active" data-mode="rainfall">
+            <span class="mode-icon">🌧️</span>
+            <span>降雨量</span>
+          </button>
+          <button class="mode-btn" data-mode="temperature">
+            <span class="mode-icon">🌡️</span>
+            <span>氣溫</span>
+          </button>
+          <button class="mode-btn" data-mode="aqi">
+            <span class="mode-icon">😷</span>
+            <span>空氣品質</span>
+          </button>
+          <button class="mode-btn" data-mode="uv">
+            <span class="mode-icon">☀️</span>
+            <span>紫外線</span>
+          </button>
+        </nav>
+
+        <div class="camera-presets glass" aria-label="圖層控制">
+          <button class="preset-btn active" id="toggle-boundaries" title="顯示/隱藏行政區界線" aria-pressed="true">界線</button>
+        </div>
+      </header>
+
+      <!-- Hover / Selected Location Inspector -->
+      <aside class="inspector glass hidden" id="inspector">
+        <div class="inspector-header">
+          <span class="inspector-region" id="inspector-region">台灣</span>
+          <span class="inspector-coords" id="inspector-coords">--°N, --°E</span>
+        </div>
+        <div class="inspector-main">
+          <span class="inspector-value" id="inspector-value">--</span>
+          <span class="inspector-unit" id="inspector-unit">mm</span>
+        </div>
+      </aside>
+
+      <!-- Legend -->
+      <aside class="hud-right">
+        <div class="legend-panel glass" id="legend-panel">
+          <div class="legend-title" id="legend-title">降雨量 (mm)</div>
+          <div class="legend-bar" id="legend-bar"></div>
+          <div class="legend-labels" id="legend-labels"></div>
+        </div>
+      </aside>
+
+      <!-- Bottom Timeline & Playback Controls -->
+      <footer class="timeline-panel glass" id="timeline-panel">
+        <div class="timeline-header">
+          <div class="timeline-current-time" id="timeline-current-time">--</div>
+          <div class="speed-controls" aria-label="播放速度">
+            <button class="speed-btn" data-speed="0.5">0.5x</button>
+            <button class="speed-btn active" data-speed="1">1x</button>
+            <button class="speed-btn" data-speed="2">2x</button>
+            <button class="speed-btn" data-speed="4">4x</button>
+          </div>
+        </div>
+
+        <div class="timeline-controls">
+          <button class="play-btn" id="play-pause-btn" aria-label="播放或暫停">
+            <span id="play-icon">▶</span>
+          </button>
+          <div class="slider-wrapper">
+            <input
+              type="range"
+              id="timeline-slider"
+              min="0"
+              max="0"
+              value="0"
+              step="1"
+              aria-label="時間軸"
+            />
+            <div class="timeline-ticks" id="timeline-ticks"></div>
+          </div>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
